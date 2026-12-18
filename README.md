@@ -251,6 +251,9 @@ MIT. Vendored components retain their original licenses (BSD-3-Clause).
 
 ## Teensy PCB over USB
 
+For wiring, firmware flashing, configuration, API details, and the serial
+protocol, see the [Teensy PCB guide](firmware/teensy/README.md).
+
 The same `navigator_cpp` library also exposes `TeensyBoard` through
 `nav_bindings.h`. This is a separate interface for the Teensy PCB, not a
 replacement for the existing `Navigator` class. Flash the updated firmware in
