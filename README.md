@@ -254,7 +254,7 @@ MIT. Vendored components retain their original licenses (BSD-3-Clause).
 The same `navigator_cpp` library also exposes `TeensyBoard` through
 `nav_bindings.h`. This is a separate interface for the Teensy PCB, not a
 replacement for the existing `Navigator` class. Flash the updated firmware in
-`Crawler_rov_sim/teensyFirmware/main` before using it; its 500 ms command
+`firmware/teensy/main` before using it; its 500 ms command
 watchdog stops thrusters and motors when communication stops.
 
 ```cpp
