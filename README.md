@@ -251,6 +251,8 @@ MIT. Vendored components retain their original licenses (BSD-3-Clause).
 
 ## Teensy PCB over USB
 
+For ROS 2 telemetry topics, see the [ROS 2 package guide](ros2/README.md).
+
 For wiring, firmware flashing, configuration, API details, and the serial
 protocol, see the [Teensy PCB guide](firmware/teensy/README.md).
 
@@ -270,6 +272,7 @@ int main() {
     TeensyBoard board;
     auto err = board.connect("/dev/ttyACM0"); // Prefer a stable /dev/serial/by-id/ path.
     if (!err.empty()) { std::cerr << err << '\n'; return 1; }
+    // Safety starts disabled; leave it disabled for telemetry-only use.
     // Thrusters start at the firmware neutral value, 1488 microseconds.
     while (true) {
         err = board.update(); // Call at least every 100 ms to refresh the watchdog.
@@ -287,7 +290,8 @@ int main() {
 ```
 
 `set_thruster` and `set_thrusters` set pulses in the range 1100–1900 µs;
-`stop()` sets all channels to 1488 µs. Commands are sent by `update()` and
+`stop()` sets all channels to 1488 µs. `set_safety(true)` enables control;
+applications must enforce their own safety and heartbeat conditions. Commands are sent by `update()` and
 always set both Teensy motor targets to zero. `read_telemetry` returns an error
 until a frame arrives and when frames are over one second old. Validity flags
 indicate missing sensor data. The current firmware uses a BNO08x on Wire pins

@@ -10,6 +10,9 @@ static bool    rawMode    = true; //rawMode = false → PID is active
 static unsigned long lastPID = 0;  //PID_INTERVAL ms since last PID tick, deined in pid_controller.h at 1000/30 ms
 static unsigned long lastCommand = 0;
 static bool commandActive = false;
+static bool safetyEnabled = false;
+static unsigned long lastSafety = 0;
+static const unsigned long SAFETY_TIMEOUT_MS = 1000;
 static const unsigned long COMMAND_TIMEOUT_MS = 500;
 static String  rxBuf;           // accumulate until '>'
 
@@ -31,10 +34,16 @@ void loop() {
         char c = Serial.read();
         rxBuf += c;
         if (c == '>') {
+            if (rxBuf == "<SAFE:1>") {
+                safetyEnabled = true;
+                lastSafety = millis();
+            } else if (rxBuf == "<SAFE:0>") {
+                safetyEnabled = false;
+            }
             CtrlPacket pkt = parsePacket(rxBuf);
             rxBuf = "";
 
-            if (pkt.valid) {
+            if (pkt.valid && safetyEnabled && millis() - lastSafety <= SAFETY_TIMEOUT_MS) {
                 // motors
                 lastCommand = millis();
                 commandActive = true;
@@ -50,7 +59,8 @@ void loop() {
         if (rxBuf.length() > 128) rxBuf = "";   // garbage guard
     }
 
-    if (commandActive && millis() - lastCommand > COMMAND_TIMEOUT_MS) {
+    if (safetyEnabled && millis() - lastSafety > SAFETY_TIMEOUT_MS) safetyEnabled = false;
+    if (commandActive && (!safetyEnabled || millis() - lastCommand > COMMAND_TIMEOUT_MS)) {
         commandActive = false;
         rawMode = true;
         resetPID();

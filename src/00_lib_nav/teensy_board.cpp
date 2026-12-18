@@ -54,10 +54,11 @@ void TeensyBoard::disconnect() {
 #if defined(__linux__) || defined(__APPLE__)
     if (fd_ >= 0) close(fd_);
 #endif
-    fd_=-1; have_telemetry_=false; rx_.clear(); stop();
+    fd_=-1; have_telemetry_=false; safety_enabled_=false; rx_.clear(); stop();
 }
 bool TeensyBoard::is_connected() const { return fd_ >= 0; }
 void TeensyBoard::stop() { thrusters_.fill(1488); }
+void TeensyBoard::set_safety(bool enabled) { if (!enabled && safety_enabled_) stop(); safety_enabled_=enabled; }
 std::string TeensyBoard::set_thruster(unsigned channel, unsigned pulse_us) {
     if (channel >= 8 || pulse_us < 1100 || pulse_us > 1900) return "invalid thruster channel or pulse width";
     thrusters_[channel]=pulse_us; return {};
@@ -86,7 +87,7 @@ std::string TeensyBoard::update() {
     if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) return error("read serial device");
     auto now=std::chrono::steady_clock::now();
     if (now-last_command_ >= std::chrono::milliseconds(100)) {
-        std::ostringstream cmd; cmd << "<CTRL:0,0"; for (auto v:thrusters_) cmd << ',' << v; cmd << '>';
+        std::ostringstream cmd; cmd << (safety_enabled_ ? "<SAFE:1>" : "<SAFE:0>"); cmd << "<CTRL:0,0"; for (auto v:thrusters_) cmd << ',' << (safety_enabled_ ? v : 1488); cmd << '>';
         auto s=cmd.str(); ssize_t written=write(fd_,s.data(),s.size());
         if (written != static_cast<ssize_t>(s.size())) return written < 0 ? error("write serial device") : "partial serial write";
         last_command_=now;

@@ -91,10 +91,17 @@ For thrusters, `set_thruster(channel, pulse_us)` accepts channels 0–7 and
 1100–1900 µs; `set_thrusters()` updates all eight together. These methods
 stage values; a later `update()` sends them. `stop()` stages 1488 µs for all
 thrusters, so call `update()` afterward to transmit it. The interface sends
-zero for both motor targets and currently provides no motor-control API.
+zero for both motor targets and currently provides no motor-control API. It
+starts with safety disabled; `set_safety(true)` enables the safety frame, and
+`set_safety(false)` disables it and stages neutral outputs. The application
+must only enable it while its own safety conditions and heartbeat are valid.
+Existing serial clients must send the new safety frames to operate the updated
+firmware.
 
-The Teensy starts thrusters at 1488 µs and stops the motors and sets all
-thrusters to 1488 µs if no valid command arrives for 500 ms. This watchdog
+The Teensy starts with safety disabled and thrusters at 1488 µs. It accepts
+control commands only after `<SAFE:1>` and stops motors and thrusters if it
+receives `<SAFE:0>`, safety refresh stops for one second, or valid control
+commands stop for 500 ms. This watchdog
 requires the updated firmware to be flashed. The library repeatedly sends the
 last staged command while `update()` runs, so the application must implement
 its own command freshness and emergency-stop logic; a still-running loop alone
@@ -103,8 +110,10 @@ behavior with the actual ESCs before use.
 
 ## USB serial protocol
 
-Serial runs at 115200 baud. A command contains two motor PID targets and eight
-thruster pulse widths:
+Serial runs at 115200 baud. The host must refresh `<SAFE:1>` to enable control, or send `<SAFE:0>` to
+disable it. Safety refresh expires after one second. Control commands have a
+separate 500 ms watchdog. A control command contains two motor PID targets and
+eight thruster pulse widths:
 
 ```text
 <CTRL:m1,m2,t0,t1,t2,t3,t4,t5,t6,t7>

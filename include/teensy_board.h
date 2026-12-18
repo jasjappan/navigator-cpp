@@ -33,6 +33,9 @@ public:
     std::string set_thruster(unsigned channel, unsigned pulse_us);
     // Set all eight together. These are transmitted on the next update().
     std::string set_thrusters(const std::array<unsigned, 8>& pulse_us);
+    // Disabled by default. Must be refreshed by the application safety logic.
+    // The Teensy independently times out this enable signal.
+    void set_safety(bool enabled);
     // Neutralizes all thrusters on the next update().
     void stop();
 private:
@@ -40,6 +43,7 @@ private:
     std::string rx_;
     TeensyTelemetry telemetry_;
     bool have_telemetry_ = false;
+    bool safety_enabled_ = false;
     std::chrono::steady_clock::time_point last_telemetry_, last_command_;
     std::array<unsigned, 8> thrusters_;
 };
