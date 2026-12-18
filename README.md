@@ -248,3 +248,48 @@ navigator-cpp/
 ## License
 
 MIT. Vendored components retain their original licenses (BSD-3-Clause).
+
+## Teensy PCB over USB
+
+The same `navigator_cpp` library also exposes `TeensyBoard` through
+`nav_bindings.h`. This is a separate interface for the Teensy PCB, not a
+replacement for the existing `Navigator` class. Flash the updated firmware in
+`Crawler_rov_sim/teensyFirmware/main` before using it; its 500 ms command
+watchdog stops thrusters and motors when communication stops.
+
+```cpp
+#include <nav_bindings.h>
+#include <chrono>
+#include <iostream>
+#include <thread>
+
+int main() {
+    TeensyBoard board;
+    auto err = board.connect("/dev/ttyACM0"); // Prefer a stable /dev/serial/by-id/ path.
+    if (!err.empty()) { std::cerr << err << '\n'; return 1; }
+    // Thrusters start at the firmware neutral value, 1488 microseconds.
+    while (true) {
+        err = board.update(); // Call at least every 100 ms to refresh the watchdog.
+        if (!err.empty()) { std::cerr << err << '\n'; return 1; }
+        TeensyTelemetry t;
+        if (board.read_telemetry(t).empty()) {
+            if (t.orientation_valid) std::cout << "Quaternion w: " << t.qw << '\n';
+            if (t.depth_valid) std::cout << "Depth m: " << t.depth_m << '\n';
+            if (t.gps_valid) std::cout << "GPS: " << t.latitude << ", " << t.longitude << '\n';
+        }
+        // To command a channel: board.set_thruster(0, 1500);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+}
+```
+
+`set_thruster` and `set_thrusters` set pulses in the range 1100–1900 µs;
+`stop()` sets all channels to 1488 µs. Commands are sent by `update()` and
+always set both Teensy motor targets to zero. `read_telemetry` returns an error
+until a frame arrives and when frames are over one second old. Validity flags
+indicate missing sensor data. The current firmware uses a BNO08x on Wire pins
+18/19, Bar30 on Wire2 pins 25/24, and GPS on Serial4. Set `GPS_BAUD` in
+`sensors.h` to the M10N's actual UART baud rate. GPS needs a valid fix. Sensor
+validity reflects the firmware's reporting; it does not detect every sensor
+failure. The existing serial bridge and this interface must not use the USB
+port at the same time. Test with propellers removed before operating.

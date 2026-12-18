@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include "teensy_board.h"
 
 // ─── Version Enums ──────────────────────────────────────────────
 

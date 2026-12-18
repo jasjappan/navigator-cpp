@@ -41,6 +41,6 @@ install(TARGETS navigator_cpp
     ARCHIVE DESTINATION lib
     RUNTIME DESTINATION bin
 )
-install(FILES include/nav_bindings.h
+install(FILES include/nav_bindings.h include/teensy_board.h
     DESTINATION include
 )
